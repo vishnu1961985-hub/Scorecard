@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Scorecard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap');
+       
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+       
+        .title-font {
+            font-family: 'Playfair Display', sans-serif;
+        }
+        .page {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+       
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+       
+        .score-number {
+            font-size: 3.5rem;
+            line-height: 1;
+            font-weight: 700;
+            font-family: 'Inter', monospace;
+            text-shadow: 0 4px 6px -1px rgb(16 185 129);
+        }
+       
+        .team-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+       
+        .team-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+       
+        .button-press {
+            animation: press 0.15s ease-in-out;
+        }
+
+        .score-input {
+            transition: all 0.2s ease;
+        }
+        .score-input:focus {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-white min-h-screen flex flex-col">
+
+    <!-- HEADER -->
+    <div class="bg-black border-b border-white/10 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
+            <div class="flex items-center gap-x-4">
+                <div class="w-10 h-10 bg-emerald-500 rounded-2xl flex items-center justify-center text-3xl shadow-inner">🏆</div>
+                <h1 class="title-font text-4xl tracking-tighter font-bold bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
+                    The Scorecard
+                </h1>
+            </div>
+           
+            <div class="flex items-center gap-x-3">
+                <div id="header-event" onclick="if(confirm('Start a completely new scorecard?')) resetAll()"
+                     class="hidden items-center bg-white/5 hover:bg-white/10 transition-colors px-6 py-2 rounded-3xl text-sm font-medium cursor-pointer">
+                    <span id="current-event-name" class="text-emerald-400"></span>
+                </div>
+               
+                <button onclick="undo()" id="undo-btn" class="hidden flex items-center gap-x-2 px-5 py-3 bg-white/10 hover:bg-white/20 rounded-3xl text-sm font-semibold transition-all active:scale-95">
+                    <span class="text-xl">↩</span> UNDO
+                </button>
+                <button onclick="redo()" id="redo-btn" class="hidden flex items-center gap-x-2 px-5 py-3 bg-white/10 hover:bg-white/20 rounded-3xl text-sm font-semibold transition-all active:scale-95">
+                    <span class="text-xl">↪</span> REDO
+                </button>
+                <button onclick="resetAll()" class="px-6 py-3 bg-white/10 hover:bg-red-500/20 hover:text-red-400 text-sm font-semibold rounded-3xl transition-all flex items-center gap-x-2">
+                    <span class="text-lg">✕</span> NEW
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAGE 1 -->
+    <div id="page-1" class="page flex-1 flex items-center justify-center px-6 py-12 max-w-7xl mx-auto w-full">
+        <div class="max-w-2xl w-full text-center">
+            <div class="mb-16">
+                <div class="inline-flex items-center gap-x-3 bg-white/5 text-emerald-400 text-xl font-semibold tracking-[4px] px-8 py-4 rounded-3xl mb-6">
+                    LIVE • REAL-TIME • FAIR
+                </div>
+                <h1 class="title-font text-[92px] leading-[1.05] font-bold tracking-tighter bg-gradient-to-br from-white via-emerald-200 to-cyan-300 bg-clip-text text-transparent">
+                    THE<br>SCORECARD
+                </h1>
+                <p class="mt-4 text-2xl text-white/60 font-light">Professional event scoring made beautiful</p>
+            </div>
+            <div class="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-10 shadow-2xl">
+                <div class="space-y-8">
+                    <div>
+                        <label class="block text-left text-emerald-400 text-sm font-semibold mb-3 tracking-widest">EVENT NAME</label>
+                        <input id="event-name-input" type="text" placeholder="Enter your event name"
+                               class="w-full bg-white/10 border border-white/20 focus:border-emerald-400 rounded-3xl px-8 py-7 text-3xl placeholder:text-white/30 outline-none transition-all"
+                               onkeypress="if(event.key === 'Enter') document.getElementById('num-teams-input').focus()">
+                    </div>
+                    <div>
+                        <label class="block text-left text-emerald-400 text-sm font-semibold mb-3 tracking-widest">NUMBER OF TEAMS</label>
+                        <div class="flex items-center gap-x-4">
+                            <input id="num-teams-input" type="number" min="2" max="100" 
+                                   class="flex-1 bg-white/10 border border-white/20 focus:border-emerald-400 rounded-3xl px-8 py-7 text-4xl text-center font-mono outline-none transition-all"
+                                   onkeypress="if(event.key === 'Enter') goToPage2()">
+                            <div class="text-4xl text-white/30">TEAMS</div>
+                        </div>
+                    </div>
+                    <button onclick="goToPage2()" 
+                            class="w-full mt-6 bg-emerald-500 hover:bg-emerald-600 active:scale-[0.97] transition-all py-8 text-3xl font-semibold rounded-3xl shadow-lg shadow-emerald-500/30 flex items-center justify-center gap-x-3">
+                        CREATE MY SCORECARD <span class="text-4xl">→</span>
+                    </button>
+                </div>
+            </div>
+            <div class="mt-16 text-white/40 text-sm flex items-center justify-center gap-x-2">
+                © <span class="font-medium">Vishnu Vardhan B</span> • All Rights Reserved • <span id="year" class="font-mono"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAGE 2 -->
+    <div id="page-2" class="page hidden flex-1 px-6 py-12 max-w-7xl mx-auto w-full">
+        <div class="max-w-4xl mx-auto">
+            <div class="text-center mb-10">
+                <div class="inline px-6 py-2 bg-white/10 text-emerald-400 rounded-3xl text-sm font-medium mb-4">STEP 2 OF 3</div>
+                <h2 id="page2-event-name" class="title-font text-6xl font-bold text-white mb-2"></h2>
+                <p class="text-white/60 text-xl">Enter the name of each team below</p>
+            </div>
+            <div id="team-inputs-container" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12"></div>
+            <div class="flex gap-x-4 justify-center">
+                <button onclick="goBackToPage1()" class="px-10 py-6 text-xl font-semibold border border-white/30 hover:border-white/60 rounded-3xl transition-all">
+                    ← BACK
+                </button>
+                <button onclick="submitTeamNames()" class="flex-1 max-w-xs bg-emerald-500 hover:bg-emerald-600 py-6 text-2xl font-semibold rounded-3xl transition-all flex items-center justify-center gap-x-3">
+                    CONTINUE <span class="text-3xl">→</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAGE 3 -->
+    <div id="page-3" class="page hidden flex-1 px-6 py-12 max-w-7xl mx-auto w-full overflow-auto">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-8">
+                <div id="page3-event-name" class="title-font text-6xl font-bold bg-gradient-to-r from-white to-emerald-300 bg-clip-text text-transparent inline-block"></div>
+            </div>
+
+            <div id="scoring-cards" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8 mb-14"></div>
+
+            <div class="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl overflow-hidden">
+                <div class="px-8 py-6 border-b border-white/10 flex items-center justify-between">
+                    <div class="text-2xl font-semibold flex items-center gap-x-3">
+                        <span>🏆</span> LIVE RANKINGS
+                    </div>
+                    <div onclick="refreshRanking()" class="text-emerald-400 text-sm font-medium flex items-center gap-x-1 cursor-pointer hover:text-emerald-300">
+                        REFRESH <span class="text-xl rotate-45">⟳</span>
+                    </div>
+                </div>
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b border-white/10 text-white/60 text-sm font-medium">
+                            <th class="text-left pl-8 py-5 w-16">RANK</th>
+                            <th class="text-left py-5">TEAM</th>
+                            <th class="text-right pr-8 py-5">SCORE</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ranking-body" class="text-lg divide-y divide-white/10"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let state = {
+            eventName: '',
+            teams: [],
+            history: [],
+            historyIndex: -1
+        };
+
+        function loadFromStorage() {
+            // Force fresh start
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('theScorecard_v2', JSON.stringify(state));
+        }
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+            document.getElementById(pageId).classList.remove('hidden');
+
+            const headerEvent = document.getElementById('header-event');
+            headerEvent.classList.toggle('hidden', !state.eventName);
+            if (state.eventName) document.getElementById('current-event-name').textContent = state.eventName;
+
+            const hasHistory = pageId === 'page-3' && state.history.length > 0;
+            document.getElementById('undo-btn').classList.toggle('hidden', !hasHistory);
+            document.getElementById('redo-btn').classList.toggle('hidden', !hasHistory);
+            updateUndoRedoButtons();
+        }
+
+        function updateUndoRedoButtons() {
+            const undoBtn = document.getElementById('undo-btn');
+            const redoBtn = document.getElementById('redo-btn');
+            if (!undoBtn || !redoBtn) return;
+
+            undoBtn.style.opacity = state.historyIndex > 0 ? '1' : '0.4';
+            undoBtn.style.pointerEvents = state.historyIndex > 0 ? 'auto' : 'none';
+
+            redoBtn.style.opacity = state.historyIndex < state.history.length - 1 ? '1' : '0.4';
+            redoBtn.style.pointerEvents = state.historyIndex < state.history.length - 1 ? 'auto' : 'none';
+        }
+
+        function goToPage2() {
+            const eventInput = document.getElementById('event-name-input').value.trim();
+            let numTeams = parseInt(document.getElementById('num-teams-input').value);
+
+            if (!eventInput) return alert("Please enter an event name!");
+            if (!numTeams || numTeams < 2 || numTeams > 100) {
+                return alert("Number of teams must be between 2 and 100");
+            }
+
+            state.eventName = eventInput;
+            state.teams = Array.from({ length: numTeams }, () => ({ name: '', score: 0 }));
+            state.history = [];
+            state.historyIndex = -1;
+
+            saveToStorage();
+            showPage2();
+        }
+
+        function showPage2() {
+            showPage('page-2');
+            document.getElementById('page2-event-name').textContent = state.eventName;
+
+            const container = document.getElementById('team-inputs-container');
+            container.innerHTML = '';
+
+            state.teams.forEach((team, i) => {
+                const div = document.createElement('div');
+                div.className = 'bg-white/5 border border-white/10 rounded-3xl p-6 hover:border-emerald-400/30 transition-all';
+                div.innerHTML = `
+                    <div class="flex items-center gap-x-4 mb-3">
+                        <div class="bg-emerald-500 text-white w-8 h-8 rounded-2xl flex items-center justify-center font-bold text-lg">${i + 1}</div>
+                        <label class="text-xl font-semibold">Team ${i + 1}</label>
+                    </div>
+                    <input type="text" id="team-input-${i}" value="${team.name || ''}"
+                           placeholder="Enter team name..."
+                           class="w-full bg-transparent border border-white/20 focus:border-emerald-400 rounded-3xl px-6 py-5 text-2xl outline-none"
+                           onkeypress="if(event.key === 'Enter') { 
+                               event.preventDefault(); 
+                               const next = document.getElementById('team-input-${i+1}');
+                               next ? next.focus() : submitTeamNames();
+                           }">
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function submitTeamNames() {
+            state.teams.forEach((team, i) => {
+                const input = document.getElementById(`team-input-${i}`);
+                if (input) team.name = input.value.trim();
+            });
+
+            if (state.teams.some(t => !t.name) && !confirm("Some teams don't have names. Continue anyway?")) return;
+
+            state.history = [state.teams.map(t => t.score)];
+            state.historyIndex = 0;
+
+            saveToStorage();
+            showPage3();
+        }
+
+        function goBackToPage1() {
+            if (confirm("Go back? Team names will be lost.")) {
+                state.teams = [];
+                saveToStorage();
+                showPage('page-1');
+            }
+        }
+
+        function showPage3() {
+            showPage('page-3');
+            document.getElementById('page3-event-name').textContent = state.eventName;
+            renderScoringCards();
+            renderRankingTable();
+        }
+
+        function renderScoringCards() {
+            const container = document.getElementById('scoring-cards');
+            container.innerHTML = '';
+
+            state.teams.forEach((team, index) => {
+                const card = document.createElement('div');
+                card.className = `team-card bg-gradient-to-br from-white/5 to-white/10 border border-white/10 rounded-3xl p-8`;
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-8">
+                        <div>
+                            <div class="text-emerald-400 text-sm font-medium tracking-widest">TEAM #${index + 1}</div>
+                            <div class="text-3xl font-semibold mt-1">${team.name || 'Unnamed Team'}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs text-white/40 mb-1">CURRENT SCORE</div>
+                            <div class="score-number text-emerald-400" id="score-display-${index}">${team.score}</div>
+                        </div>
+                    </div>
+
+                    <input id="score-input-${index}" type="number" placeholder="Enter marks & press Enter"
+                           class="w-full bg-white/10 border border-white/30 text-center font-mono rounded-3xl py-5 text-3xl outline-none score-input"
+                           onkeypress="if(event.key === 'Enter') applyScore(${index}, event)">
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function applyScore(teamIndex, e) {
+            if (e) e.preventDefault();
+
+            const input = document.getElementById(`score-input-${teamIndex}`);
+            const delta = parseInt(input.value);
+
+            if (isNaN(delta) || delta === 0) {
+                input.value = '';
+                return;
+            }
+
+            // === FIXED: Proper single history entry ===
+            state.history = state.history.slice(0, state.historyIndex + 1);
+            state.history.push([...state.teams.map(t => t.score)]);   // deep copy of current scores
+            state.historyIndex = state.history.length - 1;
+
+            // Apply the score
+            state.teams[teamIndex].score += delta;
+            input.value = '';
+
+            saveToStorage();
+            renderScoringCards();
+            renderRankingTable();
+            updateUndoRedoButtons();
+
+            // Animation
+            const scoreEl = document.getElementById(`score-display-${teamIndex}`);
+            if (scoreEl) {
+                scoreEl.classList.add('button-press');
+                setTimeout(() => scoreEl.classList.remove('button-press'), 200);
+            }
+        }
+
+        function renderRankingTable() {
+            const tbody = document.getElementById('ranking-body');
+            tbody.innerHTML = '';
+
+            const sorted = [...state.teams]
+                .map((t, i) => ({...t, originalIndex: i}))
+                .sort((a, b) => b.score - a.score);
+
+            sorted.forEach((team, rank) => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-white/5 transition-colors';
+                row.innerHTML = `
+                    <td class="pl-8 py-6 font-mono text-4xl font-bold ${rank === 0 ? 'text-yellow-400' : rank === 1 ? 'text-slate-300' : rank === 2 ? 'text-amber-600' : 'text-white/70'}">
+                        ${rank + 1}
+                    </td>
+                    <td class="py-6 font-semibold text-xl">${team.name || 'Unnamed Team'}</td>
+                    <td class="text-right pr-8 py-6">
+                        <span class="font-mono text-4xl font-bold text-emerald-400">${team.score}</span>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function undo() {
+            if (state.historyIndex <= 0) return;
+
+            state.historyIndex--;
+            const previousScores = state.history[state.historyIndex];
+
+            state.teams.forEach((team, i) => {
+                team.score = previousScores[i];
+            });
+
+            saveToStorage();
+            renderScoringCards();
+            renderRankingTable();
+            updateUndoRedoButtons();
+        }
+
+        function redo() {
+            if (state.historyIndex >= state.history.length - 1) return;
+
+            state.historyIndex++;
+            const nextScores = state.history[state.historyIndex];
+
+            state.teams.forEach((team, i) => {
+                team.score = nextScores[i];
+            });
+
+            saveToStorage();
+            renderScoringCards();
+            renderRankingTable();
+            updateUndoRedoButtons();
+        }
+
+        function refreshRanking() {
+            renderRankingTable();
+        }
+
+        function resetAll() {
+            if (!confirm("Start a brand new scorecard? All data will be lost.")) return;
+            localStorage.removeItem('theScorecard_v2');
+            state = { eventName: '', teams: [], history: [], historyIndex: -1 };
+            document.getElementById('event-name-input').value = '';
+            document.getElementById('num-teams-input').value = '';
+            showPage('page-1');
+        }
+
+        function initializeApp() {
+            localStorage.removeItem('theScorecard_v2');
+            state = { eventName: '', teams: [], history: [], historyIndex: -1 };
+
+            document.getElementById('event-name-input').value = '';
+            document.getElementById('num-teams-input').value = '';
+
+            showPage('page-1');
+            document.getElementById('year').textContent = new Date().getFullYear();
+        }
+
+        window.onload = initializeApp;
+    </script>
+</body>
+</html>
