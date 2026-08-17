@@ -38,7 +38,7 @@ A modern, real-time event scoring system for managing teams, scores, and live ra
 
 The Scorecard can be accessed through the GitHub Pages link:
 
-`https://YOUR-USERNAME.github.io/YOUR-REPOSITORY-NAME/`
+`https://github.com/vishnu1961985-hub/Scorecard.git`
 
 ## 📁 Project Structure
 
